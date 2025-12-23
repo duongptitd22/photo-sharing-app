@@ -1,0 +1,46 @@
+.form-container {
+    display: flex;
+    flex-direction: column; /* Xếp các phần tử theo hàng dọc */
+    max-width: 300px; /* Giới hạn độ rộng của form */
+    margin: 20px auto; /* Căn giữa form */
+    gap: 10px; /* Tạo khoảng cách giữa các hàng */
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column; /* Nhãn (span) nằm trên, input nằm dưới */
+    align-items: flex-start;
+}
+
+.form-group span {
+    font-weight: bold;
+    margin-bottom: 4px;
+    font-size: 14px;
+}
+
+.form-group input {
+    width: 100%; /* Đảm bảo input chiếm hết chiều rộng của container */
+    padding: 8px;
+    box-sizing: border-box; /* Đảm bảo padding không làm tràn input */
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+
+.register-button {
+    margin-top: 10px;
+    padding: 10px;
+    background-color: #007bff;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.register-button:hover {
+    background-color: #0056b3;
+}
+
+.error-message {
+    color: red;
+    font-size: 13px;
+}
