@@ -54,8 +54,6 @@ router.get("/:id/comments", verifyToken, async (req, res) => {
 router.post("/:photo_id", verifyToken, async (req, res) => {
     const photo_id = req.params.photo_id;
     const { comment } = req.body;
-    
-
     if (!comment || comment.trim() === "") {
         return res.status(400).json({ error: "Comment text is required" });
     }
@@ -83,6 +81,26 @@ router.post("/:photo_id", verifyToken, async (req, res) => {
     } catch (err) {
         console.error("Error creating feedback:", err);
         res.status(500).json({ error: "Failed to add comment: " + err.message });
+    }
+});
+router.patch("/:photo_id/:id", verifyToken, async (req, res) => {
+    try {
+        const user = req.user;
+        const photoId = req.params.photo_id;
+        const commentId = req.params.id;
+        const existingComment = await Feedback.findById(commentId);
+        const {comment} = req.body;
+        if (user._id.toString() !== existingComment.user_id.toString()) {
+            return res.status(403).json({message: "Request source untrust"});
+        }
+        if (!comment) return res.status(400).json({message: "No content in requested fix comment"});
+        const updated = await Feedback.findByIdAndUpdate(commentId, {
+            $set: {comment: comment}
+        }, {new: true});
+        res.status(200).json(updated);
+    } catch (err) {
+        console.error("Error in modify comment:", err);
+        return res.status(404).json({message: "Internal Server Error"});
     }
 });
 module.exports = router;

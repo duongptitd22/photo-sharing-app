@@ -11,6 +11,11 @@ const PhotoSchema = new mongoose.Schema({
     date_time: {
         type: Date,
         default: Date.now
-    }
+    },
+    likes: [{
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        default: []
+    }]
 });
 module.exports = mongoose.models.Photo || mongoose.model("Photo", PhotoSchema);

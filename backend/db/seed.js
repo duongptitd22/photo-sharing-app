@@ -6,7 +6,7 @@ const Photo = require("../models/photoModel");
 const Feedback = require("../models/feedbackModel");
 const SchemaInfo = require("../models/schemaInfo");
 
-const versionString = "1.1";
+const versionString = "1.2";
 
 async function seedDatabase() {
     try {

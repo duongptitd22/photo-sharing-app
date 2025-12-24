@@ -33,7 +33,7 @@ router.post("/new", verifyToken, upload.single("photo"), async (req, res) => {
   }
 });
 // lấy ảnh và comment
-router.get("/:id", verifyToken, async (req, res) => {
+router.get("/:id", async (req, res) => {
     try {
         const userId = req.params.id;
         if (!mongoose.Types.ObjectId.isValid(userId)) {
@@ -44,7 +44,7 @@ router.get("/:id", verifyToken, async (req, res) => {
             const comment = await Feedback.find({photo_id: photo._id.toString()})
             .populate("user_id", "first_name last_name")
             .sort({date_time: -1});
-            return {...photo, comment};
+            return {...photo, comment, comment_count: comment.length, likes: photo.likes || []};
         }));
         res.json(photoWithComments);
     } catch (error) {
@@ -78,5 +78,18 @@ router.delete("/:id", verifyToken, async (req, res) => {
     return res.status(400).json("Delete post failed");
   }
 });
-
+router.post("/:id/like", verifyToken, async (req, res) => {
+  try {
+    const photoId = req.params.id;
+    const userId = req.user._id;
+    const photo = await Photo.findById(photoId);
+    const isLiked = photo.likes.includes(userId);
+    const update = isLiked? {$pull: {likes: userId}}: {$addToSet: {likes: userId}};
+    const updatedPhoto = await Photo.findByIdAndUpdate(photoId, update, {new: true});
+    return res.status(200).json(updatedPhoto)
+  } catch (err) {
+    console.error("Error in like:", err);
+    return res.json({message: "Like error"});
+  }
+});
 module.exports = router;

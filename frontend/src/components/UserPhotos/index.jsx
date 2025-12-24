@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from "react";
-import { Typography,  Box,  Paper,  Divider, Avatar, CircularProgress, IconButton } from "@mui/material";
+import { Typography,  Box,  Paper,  Divider, Avatar, CircularProgress, IconButton, TextField } from "@mui/material";
 import DeleteIcon from "@mui/icons-material/Delete";
+import FavoriteIcon from '@mui/icons-material/Favorite';
+import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import { useParams, useNavigate } from "react-router-dom";
 import fetchModel, { API_BASE_URL } from "../../lib/fetchModelData";
 import FeedbackForm from "../Feedback/FeedbackForm";
-
+import CommentItem from "./CommentItem";
 function formatDateTime(dateTimeString) {
   return new Date(dateTimeString).toLocaleString();
 }
@@ -13,6 +15,7 @@ function UserPhotos({loggedInUser}) {
   const { id } = useParams(); 
   const navigate = useNavigate();
   const [photos, setPhotos] = useState([]);
+  const [likes, setLikes] = useState();
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refresh, setRefresh] = useState(false);
@@ -28,6 +31,14 @@ function UserPhotos({loggedInUser}) {
       console.error("Error delete photo:", err);
     }
   };
+  const handleLike = async (photoId) => {
+    try {
+      const updatedPhoto =await fetchModel(`/photo/${photoId}/like`, {method: 'POST'});
+      setPhotos(photos.map(photo => photo._id === photoId ? updatedPhoto: photo));
+    } catch (err) {
+      console.error("Error in like function:", err);
+    }
+  }
   useEffect(() => {
     const fetchData = async () => {
       if (!userId) return;
@@ -52,7 +63,7 @@ function UserPhotos({loggedInUser}) {
   if (!user) return <Box sx={{ p: 3 }}><Typography>User not found</Typography></Box>;
 
   return (
-    <Box sx={{ p: 1 }}> {/* Giảm padding để tránh chiếm dụng không gian đẩy Grid */}
+    <Box sx={{ p: 1 }}> 
       <Typography variant="h4" gutterBottom>
         Photos of {user.first_name} {user.last_name}
       </Typography>
@@ -67,14 +78,16 @@ function UserPhotos({loggedInUser}) {
               <DeleteIcon />
             </IconButton>)}
             <Box sx={{ mb: 2, textAlign: "center" }}>
-              <img
-                src={`http://localhost:8888/images/${photo.file_name}`}
-                alt="Post"
-                style={{ maxWidth: "100%", height: "auto", borderRadius: "4px" }}
-              />
+              <img src={`http://localhost:8888/images/${photo.file_name}`} alt="Post" style={{ maxWidth: "100%", height: "auto", borderRadius: "4px" }}/>
               <Typography variant="caption" display="block" color="textSecondary" sx={{ mt: 1 }}>
-                Posted on {formatDateTime(photo.date_time)}
+                Posted on {formatDateTime(photo.date_time)} - Number of Comments: {photo.comment_count}
               </Typography>
+            </Box>
+            <Box sx={{ display: 'flex', alignItems: 'center' }}>
+              <IconButton onClick={() => handleLike(photo._id)}>
+                {photo.likes?.includes(loggedInUser?._id.toString()) ? (<FavoriteIcon sx={{ color: 'red' }}/>) : (<FavoriteBorderIcon />)}
+              </IconButton>
+              <Typography variant="body2">{photo.likes?.length} likes</Typography>
             </Box>
 
             <Divider sx={{ my: 2 }} />
@@ -83,33 +96,13 @@ function UserPhotos({loggedInUser}) {
             
             {photo.comment && photo.comment.length > 0 ? (
               photo.comment.map((c) => (
-                <Box key={c._id} sx={{ mb: 2, p: 1.5, bgcolor: "#f9f9f9", borderRadius: "8px", maxWidth: "100%" }}>
-                  <Box sx={{ display: "flex", alignItems: "center", mb: 0.5 }}>
-                    <Avatar sx={{ width: 24, height: 24, mr: 1, fontSize: "0.8rem" }}>
-                      {c.user_id?.first_name?.[0] || "?"}
-                    </Avatar>
-                    <Typography 
-                      variant="subtitle2" 
-                      sx={{ fontWeight: "bold", cursor: "pointer", color: "#1976d2" }}
-                      onClick={() => navigate(`/users/${c.user_id?._id}`)}
-                    >
-                      {c.user_id?.first_name} {c.user_id?.last_name}
-                    </Typography>
-                    <Typography variant="caption" sx={{ ml: "auto", color: "gray" }}>
-                      {formatDateTime(c.date_time)}
-                    </Typography>
-                  </Box>
-                  <Typography variant="body2" sx={{ wordBreak: "break-all" }}>
-                    {c.comment}
-                  </Typography>
-                </Box>
+                <CommentItem key={c._id} c={c} photoId={photo._id} onUpdate={handleCommentAdded} loggedInUser={loggedInUser}/>
               ))
             ) : (
-              <Typography variant="body2" color="textSecondary" sx={{ mb: 2,  wordBreak: "break-all" }}>
+              <Typography variant="body2" color="textSecondary" sx={{ mb: 2 }}>
                 No comments yet.
               </Typography>
             )}
-
             <Box sx={{ mt: 2 }}>
               <FeedbackForm photo_id={photo._id} onCommentAdded={handleCommentAdded} />
             </Box>
